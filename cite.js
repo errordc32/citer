@@ -56,9 +56,11 @@ const pagePrefix = (p) => (/[–,]/.test(pageRange(p)) ? "pp." : "p.");
 // Only http(s) links are shown as links; anything else scraped from a page is dropped.
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
 
+// DOIs are case-insensitive; arXiv's are written "10.48550/arXiv.…" but DataCite
+// returns them in capitals.
 function normalizeDoi(s) {
   const m = String(s || "").match(/10\.\d{4,9}\/[^\s"<>]+/);
-  return m ? m[0].replace(/[.,;)\]]+$/, "") : "";
+  return m ? m[0].replace(/[.,;)\]]+$/, "").replace(/^10\.48550\/arxiv\./i, "10.48550/arXiv.") : "";
 }
 
 const doiUrl = (doi) => (doi ? `https://doi.org/${doi}` : "");

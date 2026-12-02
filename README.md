@@ -39,7 +39,30 @@ PDFs open in Chrome's viewer have no readable metadata. For those, Citer uses th
 - **Edit** opens every field. **+ Add citation** adds a source by hand; paste a DOI and click **Look up**.
 - The style menu switches every card between **APA 7**, **MLA 9**, **Chicago (author-date)**, **IEEE** and **BibTeX**.
 - **Copy bibliography** copies the sources currently shown, sorted and formatted as a reference list. IEEE entries are numbered in the order shown.
-- **Export** downloads the sources currently shown as **BibTeX** (for LaTeX/Overleaf), **RIS** (for Zotero, Mendeley and EndNote) or **CSV**. **Full backup** saves everything as JSON, and **Import backup** restores it, skipping sources that are already there.
+- **Export** downloads the sources currently shown as **BibTeX** (for LaTeX/Overleaf), **RIS** (for Zotero, Mendeley and EndNote) or **CSV**. **Full backup** saves everything as JSON. Restore it with **Import…**, which skips sources that are already there.
+
+## Importing a BibTeX file
+Click **Import…** and pick a `.bib` file, or drop one anywhere on the library page. This works with exports from Zotero, Mendeley, JabRef, Google Scholar and Overleaf.
+
+- Choose a **new project**, named after the file by default, or an **existing project**.
+- Sources already in your library (same DOI, link or title) are skipped unless you untick the box. Repeats within the file are skipped too.
+- **Cite keys are kept**, so `\cite{…}` in your paper keeps working. A key that's already taken by another source gets a letter added.
+- LaTeX is turned into plain text: `{\"o}` → ö, `\emph{x}` → x, `--` → –, and protective braces are removed. `@string` abbreviations, `#` joins and month abbreviations (`month = aug`) all work.
+- `keywords` become tags, and `note` becomes the card's notes.
+- arXiv papers are recognized from `eprint` fields or Google Scholar's "arXiv preprint arXiv:…" and get their arXiv DOI and link.
+- An entry with a missing brace or no title is listed in the import dialog and skipped. The rest of the file still imports.
+
+## Finding similar papers
+- **Find similar** on a card opens a side panel of related papers. In the popup, **Find similar** appears once the page is saved and opens the library with the panel showing.
+- **Suggest papers** (toolbar) does the same for every source currently shown, e.g. a whole project. Papers related to several of your sources come first, marked "Related to 3 of your sources".
+- Results come in two lists:
+  - **Related works** from [OpenAlex](https://openalex.org): papers on the same topics, from any year.
+  - **Recent research** from [Semantic Scholar](https://www.semanticscholar.org): recommended papers, mostly from the last year or two.
+- Each result shows authors, year, venue and citation count, with links to the paper, its DOI, a free open-access copy when one exists, and a Google Scholar search.
+- **+ Save** adds a result to the project picked under **Save to**. When the result has a DOI, its details come from the DOI registry. Its notes record which source it was found from. Results already in your library say **In library**; click that to jump to the cite-tab.
+- **Scholar ↗** on any card or result searches Google Scholar for that title, so you can use Scholar's own "Related articles" and "Cited by" links. Google Scholar has no public API and blocks automated requests, so Citer links to it instead of querying it.
+
+Lookups use the source's DOI or arXiv ID. Sources without either are matched by exact title, which works for most papers but rarely for web pages. Neither service needs an account. Without an API key, OpenAlex shares a small free daily quota per network, which is plenty for one person but can run out on a shared campus network. If a list can't load, the panel says why, and the other list still shows.
 
 ### Entering authors
 One author per line, as `Family, Given` (or `Given Family`, which Citer splits for you). Wrap organizations in braces, `{World Health Organization}`, so they're never inverted to "Organization, W. H."; most are recognized without the braces.
@@ -48,7 +71,7 @@ One author per line, as `Family, Given` (or `Given Family`, which Citer splits f
 Each source gets a BibTeX key like `vaswani2017attention`, unique across the library. It doesn't change when you edit the source, so `\cite{…}` in your paper keeps working. Change it under **More fields** if you like.
 
 ## Data and privacy
-Data is stored locally in `chrome.storage.local` on this computer. Nothing is sent anywhere except DOI lookups, which send only the DOI to doi.org. The data is deleted if you uninstall the extension, so export a **Full backup** now and then.
+Data is stored locally in `chrome.storage.local` on this computer. Nothing is sent anywhere except lookups. DOI lookups send only the DOI to doi.org. **Find similar** and **Suggest papers** send the DOIs or titles of the sources you ask about to OpenAlex and Semantic Scholar. The data is deleted if you uninstall the extension, so export a **Full backup** now and then.
 
 ## Files
 - `manifest.json`: extension manifest.
@@ -56,6 +79,8 @@ Data is stored locally in `chrome.storage.local` on this computer. Nothing is se
 - `library.html` / `library.js` / `library.css`: the library page.
 - `extract.js`: the page reader, injected into the current tab.
 - `lookup.js`: DOI registry lookup and the fallback for PDFs.
+- `discover.js`: similar-paper search (OpenAlex, Semantic Scholar) and Google Scholar links.
+- `bibtex.js`: BibTeX/BibLaTeX import.
 - `cite.js`: data model, name and date parsing, citation styles, BibTeX/RIS/CSV.
 - `fields.js`: the citation form shared by the popup and the library.
 - `store.js`: storage helpers.

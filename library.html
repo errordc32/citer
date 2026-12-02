@@ -15,8 +15,8 @@
       <span id="count" class="count"></span>
     </div>
     <button type="button" id="add-btn" class="header-btn">+ Add citation</button>
-    <button type="button" id="import-btn" class="header-btn" title="Restore a Citer JSON backup">Import backup</button>
-    <input type="file" id="import-file" accept=".json,application/json" hidden>
+    <button type="button" id="import-btn" class="header-btn" title="Import a BibTeX file (.bib) or restore a Citer backup (.json). You can also drop a file on this page.">Import…</button>
+    <input type="file" id="import-file" accept=".bib,.bibtex,.json,application/json,application/x-bibtex,text/x-bibtex" hidden>
   </header>
 
   <div class="layout">
@@ -43,6 +43,7 @@
           <option value="title">Title A–Z</option>
         </select>
         <select id="style" aria-label="Citation style"></select>
+        <button type="button" id="suggest-btn" class="secondary" title="Find papers related to the sources shown">Suggest papers</button>
         <button type="button" id="copy-bib-btn">Copy bibliography</button>
         <select id="export" aria-label="Export">
           <option value="">Export…</option>
@@ -74,12 +75,63 @@
     </form>
   </dialog>
 
+  <dialog id="import-dialog">
+    <form id="import-form" method="dialog" autocomplete="off" novalidate>
+      <h2>Import BibTeX</h2>
+      <p id="import-summary" class="import-summary"></p>
+      <ul id="import-errors" class="import-errors" hidden></ul>
+      <fieldset class="import-target">
+        <legend>Add the sources to</legend>
+        <label class="choice">
+          <input type="radio" name="import-target" value="new" checked>
+          <span>A new project</span>
+          <input id="import-new-name" aria-label="New project name">
+        </label>
+        <label class="choice">
+          <input type="radio" name="import-target" value="existing">
+          <span>An existing project</span>
+          <select id="import-existing" aria-label="Existing project"></select>
+        </label>
+      </fieldset>
+      <label class="choice check" id="import-skip-label">
+        <input type="checkbox" id="import-skip" checked>
+        <span id="import-skip-text"></span>
+      </label>
+      <div class="dialog-actions">
+        <span id="import-note" class="note"></span>
+        <button type="button" id="import-cancel" class="secondary">Cancel</button>
+        <button type="submit" id="import-go">Import</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="drop-hint" class="drop-hint" hidden>Drop a .bib file to import it</div>
+
+  <aside id="similar-panel" class="drawer" hidden aria-labelledby="similar-title">
+    <div class="drawer-head">
+      <div>
+        <p id="similar-eyebrow" class="eyebrow">Similar to</p>
+        <h2 id="similar-title"></h2>
+      </div>
+      <button type="button" id="similar-close" class="secondary small" aria-label="Close">✕</button>
+    </div>
+    <div class="drawer-bar">
+      <a id="similar-scholar" target="_blank" rel="noopener">Search Google Scholar ↗</a>
+      <label>Save to
+        <select id="similar-project"></select>
+      </label>
+    </div>
+    <div id="similar-body" class="drawer-body"></div>
+  </aside>
+
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="cite.js"></script>
   <script src="store.js"></script>
   <script src="fields.js"></script>
   <script src="lookup.js"></script>
+  <script src="discover.js"></script>
+  <script src="bibtex.js"></script>
   <script src="library.js"></script>
 </body>
 </html>

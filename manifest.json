@@ -1,15 +1,22 @@
 {
   "manifest_version": 3,
   "name": "Citer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Save sources as you research: citations fill in from the page and the DOI registry, organized into projects.",
-  "permissions": ["storage", "unlimitedStorage", "activeTab", "scripting"],
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "activeTab",
+    "scripting"
+  ],
   "host_permissions": [
     "https://doi.org/*",
     "https://api.crossref.org/*",
     "https://data.crossref.org/*",
     "https://api.datacite.org/*",
-    "https://data.datacite.org/*"
+    "https://data.datacite.org/*",
+    "https://api.semanticscholar.org/*",
+    "https://api.openalex.org/*"
   ],
   "icons": {
     "16": "assets/icon-16.png",

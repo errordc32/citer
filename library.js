@@ -166,6 +166,7 @@ function cardHtml(c) {
       ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Original ↗</a>` : ""}
       ${doi ? `<a href="${esc(doi)}" target="_blank" rel="noopener" title="${esc(c.doi)}">DOI ↗</a>` : ""}
       ${pdf ? `<a href="${esc(pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ""}
+      ${c.title ? `<a href="${esc(scholarUrl(c.title))}" target="_blank" rel="noopener" title="Search Google Scholar for this title">Scholar ↗</a>` : ""}
       ${c.key ? `<span class="key" title="BibTeX cite key">${esc(c.key)}</span>` : ""}
     </div>
     <div class="citation">${html}</div>
@@ -173,6 +174,7 @@ function cardHtml(c) {
       <button type="button" class="small" data-action="copy">Copy citation</button>
       ${short ? `<button type="button" class="secondary small intext" data-action="copy-intext" title="Copy in-text citation">${esc(short)}</button>` : ""}
       <span class="spacer"></span>
+      <button type="button" class="secondary small" data-action="similar">Find similar</button>
       <button type="button" class="secondary small" data-action="edit">Edit</button>
       <button type="button" class="secondary small danger" data-action="delete">Delete</button>
     </div>
@@ -300,13 +302,147 @@ exportSelect.addEventListener("change", () => {
 });
 
 $("import-btn").addEventListener("click", () => $("import-file").click());
-$("import-file").addEventListener("change", async (e) => {
+$("import-file").addEventListener("change", (e) => {
   const file = e.target.files[0];
   e.target.value = "";
-  if (!file) return;
+  if (file) importFile(file);
+});
+
+// A .json file is a Citer backup; anything else is read as BibTeX.
+async function importFile(file) {
+  const text = await file.text();
+  if (/\.json$/i.test(file.name) || /^\s*[[{]/.test(text)) return importBackup(text);
+  const { citations, errors } = readBibFile(text);
+  if (!citations.length) {
+    return toast(errors.length ? `Couldn't read any sources from ${file.name}. ${errors[0]}` : `No BibTeX entries found in ${file.name}.`);
+  }
+  openImportDialog(citations, errors, file.name);
+}
+
+// ---------- BibTeX import dialog ----------
+
+const importDialog = $("import-dialog");
+const importSkip = $("import-skip");
+const importNewName = $("import-new-name");
+const importExisting = $("import-existing");
+// Citations read from the file, waiting for the user to pick a project.
+let pendingImport = [];
+
+const isDuplicate = (list, c) => Boolean(findDuplicate(list, c) || list.some((x) => sameTitle(x.title, c.title)));
+const importTarget = () => importDialog.querySelector('input[name="import-target"]:checked').value;
+const setImportTarget = (value) => (importDialog.querySelector(`input[name="import-target"][value="${value}"]`).checked = true);
+
+function updateImportButton() {
+  const dupes = pendingImport.filter((c) => isDuplicate(store.citations, c)).length;
+  const n = pendingImport.length - (importSkip.checked ? dupes : 0);
+  $("import-go").textContent = `Import ${n} source${n === 1 ? "" : "s"}`;
+  $("import-go").disabled = n === 0;
+}
+
+function openImportDialog(citations, errors, fileName) {
+  pendingImport = citations;
+  const dupes = citations.filter((c) => isDuplicate(store.citations, c)).length;
+  $("import-summary").textContent = `Found ${citations.length} source${citations.length === 1 ? "" : "s"} in ${fileName}.`;
+
+  const errorList = $("import-errors");
+  errorList.hidden = !errors.length;
+  errorList.innerHTML =
+    errors.slice(0, 5).map((m) => `<li>${esc(m)}</li>`).join("") + (errors.length > 5 ? `<li>…and ${errors.length - 5} more.</li>` : "");
+
+  importNewName.value = fileName.replace(/\.(bib|bibtex|txt)$/i, "");
+  importExisting.replaceChildren(...store.projects.map((p) => new Option(p.name, p.id)));
+  importExisting.value = projectExists(view.project) ? view.project : store.projects[0]?.id || "";
+  importDialog.querySelector('input[value="existing"]').disabled = !store.projects.length;
+  setImportTarget("new");
+
+  $("import-skip-label").hidden = dupes === 0;
+  importSkip.checked = true;
+  $("import-skip-text").textContent = `Skip ${dupes} already in your library (same DOI, link or title)`;
+  $("import-note").textContent = "";
+  updateImportButton();
+  importDialog.showModal();
+  importNewName.select();
+}
+
+importSkip.addEventListener("change", updateImportButton);
+importNewName.addEventListener("focus", () => setImportTarget("new"));
+importExisting.addEventListener("focus", () => setImportTarget("existing"));
+importExisting.addEventListener("change", () => setImportTarget("existing"));
+$("import-cancel").addEventListener("click", () => importDialog.close());
+
+$("import-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  let projectId;
+  if (importTarget() === "new") {
+    const name = importNewName.value.trim();
+    if (!name) {
+      $("import-note").textContent = "Name the new project.";
+      importNewName.focus();
+      return;
+    }
+    const created = { id: crypto.randomUUID(), name };
+    store.projects = await updateProjects((list) => list.push(created));
+    projectId = created.id;
+  } else {
+    projectId = importExisting.value;
+  }
+
+  const skip = importSkip.checked;
+  let added = 0;
+  let skipped = 0;
+  store.citations = await updateCitations((list) => {
+    for (const c of pendingImport) {
+      // Checking against the growing list also drops repeats within the file.
+      if (skip && isDuplicate(list, c)) {
+        skipped++;
+        continue;
+      }
+      const entry = { quotes: [], dateAdded: today(), ...c, id: crypto.randomUUID(), project: projectId };
+      if (!entry.key || list.some((x) => x.key === entry.key)) entry.key = uniqueKey({ ...entry, key: "" }, list);
+      list.push(entry);
+      added++;
+    }
+  });
+  pendingImport = [];
+  importDialog.close();
+  view.project = projectId;
+  view.tag = "";
+  searchInput.value = "";
+  render();
+  toast(`Imported ${added} source${added === 1 ? "" : "s"} into ${projectName(projectId)}${skipped ? `, skipped ${skipped} already here` : ""}.`);
+});
+
+// Dropping a .bib or backup file anywhere on the page imports it.
+const dropHint = $("drop-hint");
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+let dragDepth = 0;
+document.addEventListener("dragenter", (e) => {
+  if (!hasFiles(e)) return;
+  dragDepth++;
+  dropHint.hidden = false;
+});
+document.addEventListener("dragleave", (e) => {
+  if (hasFiles(e) && --dragDepth <= 0) {
+    dragDepth = 0;
+    dropHint.hidden = true;
+  }
+});
+document.addEventListener("dragover", (e) => {
+  if (hasFiles(e)) e.preventDefault();
+});
+document.addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  dropHint.hidden = true;
+  const file = e.dataTransfer.files[0];
+  if (file) importFile(file);
+});
+
+async function importBackup(text) {
   let data;
   try {
-    data = JSON.parse(await file.text());
+    data = JSON.parse(text);
   } catch {
     return toast("That file isn't a Citer backup (invalid JSON).");
   }
@@ -328,7 +464,7 @@ $("import-file").addEventListener("change", async (e) => {
   });
   render();
   toast(`Imported ${added} source${added === 1 ? "" : "s"}${citations.length - added ? ` (${citations.length - added} already here)` : ""}.`);
-});
+}
 
 // ---------- Card actions ----------
 
@@ -369,6 +505,9 @@ cardsEl.addEventListener("click", async (e) => {
       break;
     case "edit":
       openEditor(c);
+      break;
+    case "similar":
+      openSimilarFor(c);
       break;
     case "delete":
       if (!confirm(`Delete “${c.title}”? This can't be undone.`)) return;
@@ -438,6 +577,144 @@ editForm.addEventListener("submit", async (e) => {
   if (!editingId) flash(saved.id);
 });
 
+// ---------- Similar papers panel ----------
+
+const panel = $("similar-panel");
+const panelBody = $("similar-body");
+const panelProject = $("similar-project");
+// Results shown in the panel, indexed by each result's data-i.
+let panelResults = [];
+// Note saved with sources added from the panel, saying where they came from.
+let panelProvenance = "";
+let panelRun = 0;
+
+// The saved citation matching a search result, by DOI or title.
+function inLibrary(r) {
+  const doi = (r.doi || "").toLowerCase();
+  return store.citations.find((c) => (doi && (c.doi || "").toLowerCase() === doi) || sameTitle(c.title, r.title));
+}
+
+function resultHtml(r) {
+  const i = panelResults.push(r) - 1;
+  const have = inLibrary(r);
+  const authors = r.authors.length > 3 ? `${r.authors.slice(0, 3).join(", ")} et al.` : r.authors.join(", ");
+  const meta = [
+    esc(authors),
+    r.year,
+    r.venue && `<i>${esc(r.venue)}</i>`,
+    r.citedBy != null && `cited by ${Number(r.citedBy).toLocaleString()}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const url = safeUrl(r.url);
+  const pdf = safeUrl(r.pdfUrl);
+  const link = (href, text, title = "") =>
+    `<a href="${esc(href)}" target="_blank" rel="noopener"${title ? ` title="${esc(title)}"` : ""}>${text}</a>`;
+  return `<div class="result" data-i="${i}">
+    ${url ? link(url, esc(r.title)).replace("<a ", '<a class="result-title" ') : `<span class="result-title">${esc(r.title)}</span>`}
+    ${meta ? `<p class="meta">${meta}</p>` : ""}
+    ${r.sharedBy > 1 ? `<p class="shared">Related to ${r.sharedBy} of your sources</p>` : ""}
+    ${r.abstract ? `<details><summary>Abstract</summary><p>${esc(r.abstract)}</p></details>` : ""}
+    <div class="result-actions">
+      ${
+        have
+          ? `<button type="button" class="secondary small" data-action="goto" data-id="${esc(have.id)}">In library</button>`
+          : `<button type="button" class="small" data-action="save-result">+ Save</button>`
+      }
+      ${r.doi ? link(doiUrl(r.doi), "DOI ↗") : ""}
+      ${pdf ? link(pdf, "Free copy ↗", "Open-access version") : ""}
+      ${link(scholarUrl(r.title), "Scholar ↗", "Search Google Scholar for this title")}
+    </div>
+  </div>`;
+}
+
+function sectionHtml(heading, sub, part) {
+  let inner;
+  if (part.error) inner = `<p class="muted">Couldn't get these: ${esc(part.error)}.</p>`;
+  else if (!part.items.length) inner = '<p class="muted">No results.</p>';
+  else inner = part.items.map(resultHtml).join("");
+  return `<section><h3>${heading}</h3><p class="section-sub">${sub}</p>${inner}</section>`;
+}
+
+async function openPanel({ eyebrow, title, scholar, project, provenance, run }) {
+  const token = ++panelRun;
+  $("similar-eyebrow").textContent = eyebrow;
+  $("similar-title").textContent = title;
+  const scholarLink = $("similar-scholar");
+  scholarLink.hidden = !scholar;
+  if (scholar) scholarLink.href = scholarUrl(title);
+  panelProject.replaceChildren(...store.projects.map((p) => new Option(p.name, p.id)), new Option("Unfiled", ""));
+  panelProject.value = projectExists(project) ? project : "";
+  panelProvenance = provenance;
+  panelResults = [];
+  panelBody.innerHTML = '<p class="muted loading">Searching OpenAlex and Semantic Scholar…</p>';
+  panel.hidden = false;
+  document.body.classList.add("drawer-open");
+
+  const { related, recent } = await run();
+  if (token !== panelRun) return;
+  panelBody.innerHTML =
+    sectionHtml("Related works", "From OpenAlex: papers on the same topics, any year.", related) +
+    sectionHtml("Recent research", "From Semantic Scholar: recommended papers, newest first.", recent);
+  panelBody.scrollTop = 0;
+}
+
+function openSimilarFor(c) {
+  openPanel({
+    eyebrow: "Similar to",
+    title: c.title,
+    scholar: true,
+    project: projectOf(c),
+    provenance: `Found as similar to “${c.title}”.`,
+    run: () => findSimilar(c),
+  });
+}
+
+$("suggest-btn").addEventListener("click", () => {
+  const list = visible();
+  if (!list.length) return toast("No sources here to suggest from.");
+  const name = view.project === ALL ? "your library" : projectName(view.project);
+  openPanel({
+    eyebrow: `Suggested from ${list.length} source${list.length === 1 ? "" : "s"} in`,
+    title: name,
+    scholar: false,
+    project: view.project === ALL ? store.settings.project : view.project,
+    provenance: `Suggested for ${name}.`,
+    run: () => suggestForSet(list),
+  });
+});
+
+// Keep the panel's top edge at the bottom of the header, whatever the zoom level.
+const topbar = document.querySelector(".topbar");
+new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-h", `${topbar.offsetHeight}px`)).observe(topbar);
+
+function closePanel() {
+  panelRun++;
+  panel.hidden = true;
+  document.body.classList.remove("drawer-open");
+}
+$("similar-close").addEventListener("click", closePanel);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !panel.hidden && !dialog.open) closePanel();
+});
+
+panelBody.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  if (btn.dataset.action === "goto") {
+    flash(btn.dataset.id);
+    return;
+  }
+  if (btn.dataset.action !== "save-result") return;
+  const r = panelResults[btn.closest(".result").dataset.i];
+  btn.disabled = true;
+  btn.textContent = "Saving…";
+  const citation = await resultToCitation(r);
+  const saved = await saveCitation({ ...citation, project: panelProject.value, tags: [], notes: panelProvenance });
+  btn.outerHTML = `<button type="button" class="secondary small" data-action="goto" data-id="${esc(saved.id)}">In library</button>`;
+  toast(`Saved to ${projectName(panelProject.value)}.`);
+});
+
 // ---------- Live updates and deep links ----------
 
 // The popup may save while this page is open.
@@ -464,11 +741,20 @@ function flash(id) {
   setTimeout(() => el.classList.remove("flash"), 1800);
 }
 
-window.addEventListener("hashchange", () => flash(location.hash.slice(1)));
+// library.html#similar=<id> also opens that source's similar papers.
+function handleHash() {
+  const hash = location.hash.slice(1);
+  if (!hash) return;
+  const similar = hash.startsWith("similar=");
+  const id = similar ? hash.slice("similar=".length) : hash;
+  flash(id);
+  if (similar && byId(id)) openSimilarFor(byId(id));
+}
+window.addEventListener("hashchange", handleHash);
 
 (async () => {
   store = await loadStore();
   styleSelect.value = store.settings.style in STYLES ? store.settings.style : "apa";
   render();
-  if (location.hash.length > 1) flash(location.hash.slice(1));
+  handleHash();
 })();

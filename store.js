@@ -17,6 +17,12 @@ async function loadStore() {
     await chrome.storage.local.set({ projects: store.projects });
   }
   if (!store.projects.some((p) => p.id === store.settings.project)) store.settings.project = store.projects[0].id;
+  // Older saves kept DataCite's "10.48550/ARXIV.…" spelling.
+  if (store.citations.some((c) => c.doi && normalizeDoi(c.doi) !== c.doi)) {
+    store.citations = await updateCitations((list) => {
+      for (const c of list) if (c.doi && normalizeDoi(c.doi)) c.doi = normalizeDoi(c.doi);
+    });
+  }
   return store;
 }
 

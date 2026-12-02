@@ -14,6 +14,7 @@ const copyBtn = document.getElementById("copy-btn");
 const copyInTextBtn = document.getElementById("copy-intext-btn");
 const saveBtn = document.getElementById("save-btn");
 const rereadBtn = document.getElementById("reread-btn");
+const similarBtn = document.getElementById("similar-btn");
 const noteEl = document.getElementById("note");
 const countEl = document.getElementById("count");
 
@@ -137,6 +138,7 @@ function showExisting(c) {
   fillFields(fieldsRoot, c);
   renderProjects(c.project);
   saveBtn.textContent = "Update cite-tab";
+  similarBtn.hidden = false;
   renderPreview();
 }
 
@@ -179,6 +181,7 @@ async function fillFromPage() {
   dirty.clear();
   fillFields(fieldsRoot, c);
   saveBtn.textContent = "Save cite-tab";
+  similarBtn.hidden = true;
   renderPreview();
   const base = `Read from ${source}`;
   setNote(`${base}.`);
@@ -228,6 +231,7 @@ form.addEventListener("submit", async (e) => {
     quoteInput.value = "";
     field(fieldsRoot, "key").value = saved.key;
     saveBtn.textContent = "Update cite-tab";
+    similarBtn.hidden = false;
     renderCount();
     renderPreview();
     setNote(`${wasNew ? "Saved" : "Updated"} in ${projectName(project)}${quote ? " with your quote" : ""}.`);
@@ -242,6 +246,10 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     form.requestSubmit();
   }
+});
+
+similarBtn.addEventListener("click", () => {
+  if (editId) chrome.tabs.create({ url: chrome.runtime.getURL("library.html") + `#similar=${editId}` });
 });
 
 document.getElementById("library-btn").addEventListener("click", () => {

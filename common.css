@@ -14,6 +14,8 @@
   --chip-fg: #0b4f56;
   --danger: #cf222e;
   --flash: #fff4c2;
+  /* Scrollbars, checkboxes and dropdown lists follow the theme too. */
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -32,6 +34,7 @@
     --chip-fg: #9ee3e6;
     --danger: #f85149;
     --flash: #3b3413;
+    color-scheme: dark;
   }
 }
 
