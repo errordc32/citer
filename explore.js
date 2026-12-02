@@ -1,12 +1,12 @@
 // The Tracker tab (called Explore in the code): a paper search box, with the newest papers
-// from the journals you subscribe to underneath while it's empty. A toggle on the search box
-// limits searches to those journals or searches every paper.
+// from the journals you subscribe to underneath while it's empty. A menu on the search box
+// limits searches to those journals, or one of them, or searches every paper.
 //
 // Storage:
 //   journals:        [{ id, name, publisher, issn }]  subscribed journals (OpenAlex sources)
 //   journalsSeenAt:  "YYYY-MM-DD"  when the feed was last viewed; papers published after
 //                    it are marked New and counted on the tab
-//   searchScope:     "journals" | "all"  what the search box searches
+//   searchScope:     "all" | "journals" | a journal id  what the search box searches
 const exploreQ = $("explore-q");
 const exploreProject = $("explore-project");
 const journalsSection = $("journals");
@@ -22,7 +22,7 @@ const searchSection = $("search-results");
 const searchList = $("search-list");
 const searchMore = $("search-more");
 const searchSort = $("search-sort");
-const scopeToggle = document.querySelector(".scope-toggle");
+const scopeSelect = $("search-scope");
 
 let journals = [];
 // The last-visit date in effect for this page view (papers after it are New).
@@ -40,7 +40,8 @@ const exploreData = (async () => {
   const data = await chrome.storage.local.get(["journals", "journalsSeenAt", "searchScope"]);
   journals = data.journals || [];
   seenAt = data.journalsSeenAt || "";
-  setScope(data.searchScope === "journals" ? "journals" : "all");
+  searchScope = data.searchScope || "all";
+  renderScopeOptions();
   // The project tracker this feed replaced kept its results here.
   chrome.storage.local.remove(["tracker", "trackerDismissed"]);
   if (journals.length && seenAt) {
@@ -83,12 +84,14 @@ async function showExplore() {
 // ---------- Feed ----------
 
 function renderJournals() {
-  feedFilterEl.innerHTML =
-    journals.length > 1
-      ? [[ALL, "All journals"], ...journals.map((j) => [j.id, j.name])]
-          .map(([id, name]) => `<button type="button" class="chip${feed.filter === id ? " active" : ""}" data-feed-filter="${esc(id)}">${esc(name)}</button>`)
-          .join("")
-      : "";
+  // The journal dropdown appears once there's more than one journal to choose between.
+  feedFilterEl.hidden = journals.length < 2;
+  feedFilterEl.replaceChildren(
+    new Option(`All journals (${journals.length})`, ALL),
+    ...journals.map((j) => new Option(j.name, j.id))
+  );
+  feedFilterEl.value = journals.some((j) => j.id === feed.filter) ? feed.filter : ALL;
+  renderScopeOptions();
   renderSubscribed();
 }
 
@@ -143,7 +146,7 @@ async function loadFeed({ more = false } = {}) {
   const n = journals.length;
   feedStatus.textContent =
     `Newest papers from ${feed.filter === ALL ? `${n} journal${n === 1 ? "" : "s"}` : journals.find((j) => j.id === feed.filter)?.name}, newest first.` +
-    (newCount ? ` ${newCount.toLocaleString()} new since your last visit.` : "");
+    (newCount && feed.filter === ALL ? ` ${newCount.toLocaleString()} new since your last visit.` : "");
   const shown = feedList.querySelectorAll(".result").length;
   feedMore.hidden = !res.items.length || shown >= res.total;
 
@@ -154,11 +157,8 @@ async function loadFeed({ more = false } = {}) {
   }
 }
 
-feedFilterEl.addEventListener("click", (e) => {
-  const chip = e.target.closest("[data-feed-filter]");
-  if (!chip) return;
-  feed.filter = chip.dataset.feedFilter;
-  renderJournals();
+feedFilterEl.addEventListener("change", () => {
+  feed.filter = feedFilterEl.value;
   loadFeed();
 });
 feedMore.addEventListener("click", () => loadFeed({ more: true }));
@@ -272,30 +272,54 @@ manager.addEventListener("click", async (e) => {
 
 let searchTimer;
 
-function setScope(scope) {
-  searchScope = scope;
-  for (const b of scopeToggle.querySelectorAll("[data-scope]")) b.setAttribute("aria-checked", String(b.dataset.scope === scope));
-  exploreQ.placeholder =
-    scope === "journals"
-      ? "Search papers in your subscribed journals…"
-      : "Search all papers by topic, title, author or DOI…";
+// The journals a search is limited to, or null to search every paper. A single journal
+// that has since been unsubscribed falls back to all of them.
+function scopeJournals() {
+  if (searchScope === "all") return null;
+  const one = journals.find((j) => j.id === searchScope);
+  return one ? [one] : journals;
 }
 
-scopeToggle.addEventListener("click", (e) => {
-  const scope = e.target.closest("[data-scope]")?.dataset.scope;
-  if (!scope || scope === searchScope) return;
-  setScope(scope);
+// Rebuilt whenever subscriptions change, so the menu lists the current journals.
+function renderScopeOptions() {
+  const one = journals.some((j) => j.id === searchScope);
+  if (searchScope !== "all" && searchScope !== "journals" && !one) searchScope = "journals";
+  const options = [new Option("All papers", "all"), new Option(journals.length ? `All my journals (${journals.length})` : "My journals", "journals")];
+  if (journals.length > 1) {
+    const group = document.createElement("optgroup");
+    group.label = "One journal";
+    group.append(...journals.map((j) => new Option(j.name, j.id)));
+    options.push(group);
+  }
+  scopeSelect.replaceChildren(...options);
+  scopeSelect.value = searchScope;
+  scopeSelect.title = scopeSelect.selectedOptions[0]?.text || "";
+  const limited = scopeJournals();
+  exploreQ.placeholder = !limited
+    ? "Search all papers by topic, title, author or DOI…"
+    : limited.length === 1
+      ? `Search papers in ${limited[0].name}…`
+      : "Search papers in your subscribed journals…";
+}
+
+function setScope(scope) {
+  searchScope = scope;
   chrome.storage.local.set({ searchScope: scope });
+  renderScopeOptions();
+}
+
+scopeSelect.addEventListener("change", () => {
+  setScope(scopeSelect.value);
   exploreQ.focus();
   if (exploreQ.value.trim()) runSearch();
 });
 
 // Identifies a search, so the same one isn't run twice in a row.
 const searchKey = () =>
-  [exploreQ.value.trim(), searchSort.value, searchScope, searchScope === "journals" ? journals.map((j) => j.id).join("|") : ""].join(" / ");
+  [exploreQ.value.trim(), searchSort.value, (scopeJournals() || []).map((j) => j.id).join("|") || "all"].join(" / ");
 
-function journalsLabel() {
-  return journals.length === 1 ? journals[0].name : `your ${journals.length} journals`;
+function journalsLabel(list) {
+  return list.length === 1 ? list[0].name : `your ${list.length} journals`;
 }
 
 function showSearchOrFeed() {
@@ -329,10 +353,12 @@ async function runSearch({ more = false, force = false } = {}) {
   if (!q) return;
   const key = searchKey();
   if (!more && !force && key === search.key) return;
-  const inJournals = searchScope === "journals";
+  const limited = scopeJournals();
+  const inJournals = Boolean(limited);
+  const where = inJournals ? journalsLabel(limited) : "";
   const token = ++search.token;
 
-  if (!more && inJournals && !journals.length) {
+  if (!more && inJournals && !limited.length) {
     Object.assign(search, { query: q, key: "", page: 1 });
     $("search-title").textContent = `Results for “${q}”`;
     $("search-status").textContent = "";
@@ -348,7 +374,7 @@ async function runSearch({ more = false, force = false } = {}) {
     searchMore.disabled = true;
   } else {
     Object.assign(search, { query: q, key, page: 1 });
-    $("search-title").textContent = inJournals ? `Results for “${q}” in ${journalsLabel()}` : `Results for “${q}”`;
+    $("search-title").textContent = inJournals ? `Results for “${q}” in ${where}` : `Results for “${q}”`;
     $("search-status").textContent = "Searching…";
     searchList.innerHTML = '<p class="empty">Searching…</p>';
     searchMore.hidden = true;
@@ -359,7 +385,7 @@ async function runSearch({ more = false, force = false } = {}) {
     res = await searchPapers(q, {
       sort: searchSort.value,
       page: search.page,
-      journalIds: inJournals ? journals.map((j) => j.id) : null,
+      journalIds: inJournals ? limited.map((j) => j.id) : null,
     });
   } catch (err) {
     if (token !== search.token) return;
@@ -372,19 +398,19 @@ async function runSearch({ more = false, force = false } = {}) {
   if (token !== search.token) return;
   searchMore.disabled = false;
 
-  const provenance = `Found by searching the Tracker for “${q}”${inJournals ? ` in ${journalsLabel()}` : ""}.`;
+  const provenance = `Found by searching the Tracker for “${q}”${inJournals ? ` in ${where}` : ""}.`;
   const html = res.items.map((r) => resultHtml({ ...r, provenance }, { similar: true, showDate: inJournals })).join("");
   if (more) searchList.insertAdjacentHTML("beforeend", html);
   else
     searchList.innerHTML =
       html ||
       (inJournals
-        ? `<p class="empty">No papers in ${esc(journalsLabel())} match “${esc(q)}”.
+        ? `<p class="empty">No papers in ${esc(where)} match “${esc(q)}”.
             <button type="button" class="link" data-scope-switch="all">Search all papers</button></p>`
         : `<p class="empty">No papers match “${esc(q)}”. Try fewer or different words.</p>`);
   const shown = searchList.querySelectorAll(".result").length;
   $("search-status").textContent = res.total
-    ? `${res.total.toLocaleString()} paper${res.total === 1 ? "" : "s"} found${inJournals ? ` in ${journalsLabel()}` : ""} · showing ${shown} · from OpenAlex`
+    ? `${res.total.toLocaleString()} paper${res.total === 1 ? "" : "s"} found${inJournals ? ` in ${where}` : ""} · showing ${shown} · from OpenAlex`
     : "";
   searchMore.hidden = !res.items.length || shown >= res.total;
 }
@@ -393,6 +419,5 @@ searchList.addEventListener("click", (e) => {
   const scope = e.target.closest("[data-scope-switch]")?.dataset.scopeSwitch;
   if (!scope) return;
   setScope(scope);
-  chrome.storage.local.set({ searchScope: scope });
   runSearch();
 });

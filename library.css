@@ -321,7 +321,7 @@ body.drawer-open .explore { max-width: 1480px; padding-right: 480px; }
   padding: 10px 0;
   background: var(--bg);
 }
-/* The search box and its scope toggle share one rounded field. */
+/* The search box and its scope menu share one rounded field. */
 .search-field {
   flex: 1;
   min-width: 0;
@@ -344,28 +344,16 @@ body.drawer-open .explore { max-width: 1480px; padding-right: 480px; }
   background: transparent;
 }
 #explore-q:focus { outline: none; }
-.scope-toggle {
-  display: flex;
+.scope-select {
   flex-shrink: 0;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 8px;
+  max-width: 230px;
+  padding: 5px 8px;
+  border-radius: 7px;
   background: var(--cite-bg);
-  border: 1px solid var(--border);
-}
-.scope-toggle button {
-  background: transparent;
-  border: none;
-  color: var(--muted);
-  padding: 4px 11px;
-  border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
 }
-.scope-toggle button:hover { color: var(--fg); }
-.scope-toggle button[aria-checked="true"] { background: var(--accent); color: var(--accent-fg); }
-.scope-note { margin: 0 0 8px; }
+.scope-select:focus { outline-offset: 1px; }
 .save-to { flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; }
 .save-to select { max-width: 200px; }
 
@@ -398,7 +386,8 @@ body.drawer-open .explore { max-width: 1480px; padding-right: 480px; }
 .load-more { display: block; margin: 16px auto 0; }
 
 /* ---------- Journal subscriptions ---------- */
-#feed-filter { margin-bottom: 6px; }
+.explore-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+#feed-filter { max-width: 260px; }
 .journal-manager {
   margin: 4px 0 14px;
   padding: 12px 14px;

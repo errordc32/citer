@@ -69,10 +69,7 @@
     <div class="explore-search">
       <div class="search-field">
         <input id="explore-q" type="search" placeholder="Search papers by topic, title, author or DOI…" aria-label="Search papers">
-        <div class="scope-toggle" role="radiogroup" aria-label="Search in">
-          <button type="button" role="radio" data-scope="journals" aria-checked="false" title="Only papers published in the journals you subscribe to">My journals</button>
-          <button type="button" role="radio" data-scope="all" aria-checked="true" title="Every paper OpenAlex indexes">All papers</button>
-        </div>
+        <select id="search-scope" class="scope-select" aria-label="Search in"></select>
       </div>
       <label class="save-to">Save to
         <select id="explore-project"></select>
@@ -85,7 +82,10 @@
           <h2>Your journals</h2>
           <p id="feed-status" class="section-sub"></p>
         </div>
-        <button type="button" id="manage-journals" class="secondary small" aria-expanded="false">Manage journals</button>
+        <div class="explore-head-actions">
+          <select id="feed-filter" aria-label="Show papers from" hidden></select>
+          <button type="button" id="manage-journals" class="secondary small" aria-expanded="false">Manage journals</button>
+        </div>
       </div>
 
       <div id="journal-manager" class="journal-manager" hidden>
@@ -101,7 +101,6 @@
         </div>
       </div>
 
-      <div id="feed-filter" class="tag-list"></div>
       <div id="feed-list" class="result-list"></div>
       <button type="button" id="feed-more" class="secondary load-more" hidden>Show more</button>
     </section>
