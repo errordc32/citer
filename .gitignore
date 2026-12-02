@@ -1,0 +1,5 @@
+# Personal exports and backups
+*.bib
+*.ris
+citations*.csv
+citer-backup-*.json

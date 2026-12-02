@@ -1,0 +1,157 @@
+body { min-height: 100vh; }
+
+.topbar { position: sticky; top: 0; z-index: 5; }
+.topbar .logo { width: 32px; height: 32px; }
+
+.layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 18px 20px 60px;
+}
+
+aside h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+  margin: 4px 0 6px;
+}
+aside h2:not(:first-child) { margin-top: 22px; }
+
+.nav-item {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--fg);
+  text-align: left;
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+.nav-item span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.nav-item:hover { background: var(--panel-bg); }
+.nav-item.active { background: var(--chip-bg); color: var(--chip-fg); font-weight: 600; }
+.nav-count { color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 8px; }
+#new-project-btn { margin: 4px 8px; }
+
+.tag-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { cursor: pointer; }
+.chip.active { background: var(--accent); color: var(--accent-fg); }
+.chip-n { opacity: 0.7; }
+.small { font-size: 12px; }
+
+.view-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.view-head h2 { margin: 0; font-size: 20px; }
+#view-actions { display: flex; gap: 12px; }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.toolbar #search { flex: 1 1 260px; }
+.filter-note { margin: 0 0 10px; color: var(--muted); }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: background-color 0.6s;
+}
+.card.flash { background: var(--flash); }
+
+.card-top { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.badge {
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.year { color: var(--muted); font-variant-numeric: tabular-nums; }
+.spacer { flex: 1; }
+.move { font-size: 12px; padding: 2px 6px; max-width: 170px; }
+
+.card h3 { margin: 0; font-size: 15px; line-height: 1.35; }
+.card h3 a { color: var(--fg); }
+.card h3 a:hover { color: var(--accent); }
+.byline { margin: 0; color: var(--muted); }
+
+.links { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 12.5px; }
+.key {
+  margin-left: auto;
+  font: 11.5px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color: var(--muted);
+}
+
+.card-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.intext { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.notes { margin: 0; white-space: pre-wrap; font-size: 12.5px; border-left: 2px solid var(--border); padding-left: 8px; }
+
+details.quotes > summary, details.abstract > summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+.quote { margin: 8px 0 0; }
+.quote blockquote {
+  margin: 0;
+  padding: 4px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--panel-bg);
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  white-space: pre-wrap;
+}
+.quote-actions { display: flex; gap: 12px; align-items: center; font-size: 12px; margin-top: 2px; }
+.abstract p { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; }
+
+.empty { color: var(--muted); text-align: center; padding: 40px 10px; }
+
+dialog {
+  width: min(640px, 94vw);
+  max-height: 90vh;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  padding: 16px 18px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+dialog h2 { margin: 0 0 10px; font-size: 17px; }
+.dialog-project { margin-bottom: 8px; max-width: 50%; }
+.dialog-actions { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+.dialog-actions .note { flex: 1; }
+
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--fg);
+  color: var(--bg);
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  z-index: 10;
+}
+
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+}

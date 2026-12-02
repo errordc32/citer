@@ -1,0 +1,162 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1f2328;
+  --muted: #656d76;
+  --border: #d0d7de;
+  --header-bg: #0f5e66;
+  --header-fg: #ffffff;
+  --accent: #0f6f78;
+  --accent-fg: #ffffff;
+  --panel-bg: #f0f7f7;
+  --card-bg: #ffffff;
+  --cite-bg: #f6f8fa;
+  --chip-bg: #e3f1f1;
+  --chip-fg: #0b4f56;
+  --danger: #cf222e;
+  --flash: #fff4c2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --fg: #e6edf3;
+    --muted: #8d96a0;
+    --border: #30363d;
+    --header-bg: #0b4a50;
+    --accent: #4fc3c9;
+    --accent-fg: #071d1f;
+    --panel-bg: #0f1b1d;
+    --card-bg: #161b22;
+    --cite-bg: #0d1117;
+    --chip-bg: #12343a;
+    --chip-fg: #9ee3e6;
+    --danger: #f85149;
+    --flash: #3b3413;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--header-bg);
+  color: var(--header-fg);
+}
+.logo { width: 36px; height: 36px; }
+.title { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+h1 { font-size: 17px; margin: 0; letter-spacing: 0.2px; }
+.count { font-size: 12px; opacity: 0.9; }
+
+.header-btn {
+  background: transparent;
+  color: var(--header-fg);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+}
+.header-btn:hover { background: rgba(255, 255, 255, 0.15); }
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.wide { grid-column: 1 / -1; }
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.optional { font-size: 11px; opacity: 0.8; }
+
+input, textarea, select {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  min-width: 0;
+}
+textarea { resize: vertical; }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
+.inline { display: flex; gap: 6px; }
+.inline input { flex: 1; }
+
+details.more { margin-top: 8px; }
+details.more > summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+
+button {
+  font: inherit;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-radius: 6px;
+  padding: 5px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:disabled { opacity: 0.55; cursor: default; }
+button.secondary {
+  background: transparent;
+  color: var(--fg);
+  border-color: var(--border);
+}
+button.secondary:hover:not(:disabled) { border-color: var(--accent); }
+button.small { padding: 3px 8px; font-size: 12px; }
+button.danger { color: var(--danger); }
+button.link {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 2px 0;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.muted { color: var(--muted); }
+.note { color: var(--muted); font-size: 12px; }
+
+/* A formatted reference: hanging indent, like a reference list. */
+.citation {
+  background: var(--cite-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px 8px 26px;
+  text-indent: -16px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.citation code.bib {
+  display: block;
+  text-indent: 0;
+  margin-left: -16px;
+  white-space: pre-wrap;
+  font: 12px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+.chip {
+  display: inline-block;
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+  border: none;
+  border-radius: 999px;
+  padding: 1px 9px;
+  font-size: 11.5px;
+}

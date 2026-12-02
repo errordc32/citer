@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Citer</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="topbar">
+    <img src="assets/icon-128.png" alt="" class="logo">
+    <div class="title">
+      <h1>Citer</h1>
+      <span id="count" class="count"></span>
+    </div>
+    <button type="button" id="library-btn" class="header-btn">Open library</button>
+  </header>
+
+  <form id="cite-form" autocomplete="off" novalidate>
+    <div class="grid project-row">
+      <label>Project
+        <select id="project"></select>
+      </label>
+      <label id="new-project-label" hidden>New project name
+        <input id="new-project" placeholder="e.g. Thesis chapter 2">
+      </label>
+    </div>
+
+    <div id="fields"></div>
+
+    <label class="quote-label">Quote <span class="optional">(text you selected on the page)</span>
+      <textarea id="quote" rows="2" placeholder="Select text on the page before opening Citer to save it here."></textarea>
+    </label>
+
+    <section class="preview">
+      <div class="preview-head">
+        <select id="style" aria-label="Citation style"></select>
+        <button type="button" id="copy-btn" class="secondary small">Copy citation</button>
+        <button type="button" id="copy-intext-btn" class="secondary small"></button>
+      </div>
+      <div id="preview" class="citation"></div>
+    </section>
+
+    <div class="actions">
+      <button type="submit" id="save-btn">Save cite-tab</button>
+      <button type="button" id="reread-btn" class="secondary">Re-read page</button>
+      <span id="note" class="note" role="status"></span>
+    </div>
+  </form>
+
+  <script src="cite.js"></script>
+  <script src="store.js"></script>
+  <script src="fields.js"></script>
+  <script src="lookup.js"></script>
+  <script src="extract.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+body { width: 480px; }
+
+form { padding: 12px 14px 14px; }
+
+.project-row { margin-bottom: 8px; }
+
+.quote-label { margin-top: 8px; }
+.quote-label textarea { font-style: italic; }
+
+.preview { margin-top: 10px; }
+.preview-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.preview-head select { flex: 0 0 auto; padding: 3px 6px; font-size: 12px; }
+#copy-intext-btn { overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+.preview .citation { max-height: 150px; overflow: auto; }
+
+/* Chrome caps popups at 600px tall, so keep Save in view while the form scrolls. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px -14px -14px;
+  padding: 8px 14px 10px;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+}
+.actions .note { flex: 1 1 100%; }

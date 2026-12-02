@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Citer library</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="library.css">
+</head>
+<body>
+  <header class="topbar">
+    <img src="assets/icon-128.png" alt="" class="logo">
+    <div class="title">
+      <h1>Citer library</h1>
+      <span id="count" class="count"></span>
+    </div>
+    <button type="button" id="add-btn" class="header-btn">+ Add citation</button>
+    <button type="button" id="import-btn" class="header-btn" title="Restore a Citer JSON backup">Import backup</button>
+    <input type="file" id="import-file" accept=".json,application/json" hidden>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <h2>Projects</h2>
+      <nav id="project-list"></nav>
+      <button type="button" id="new-project-btn" class="link">+ New project</button>
+      <h2>Tags</h2>
+      <div id="tag-list" class="tag-list"></div>
+    </aside>
+
+    <main>
+      <div class="view-head">
+        <h2 id="view-title"></h2>
+        <span id="view-actions"></span>
+      </div>
+
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search titles, authors, journals, tags, notes, quotes…">
+        <select id="sort" aria-label="Sort by">
+          <option value="added">Recently added</option>
+          <option value="author">Author A–Z</option>
+          <option value="year">Year, newest first</option>
+          <option value="title">Title A–Z</option>
+        </select>
+        <select id="style" aria-label="Citation style"></select>
+        <button type="button" id="copy-bib-btn">Copy bibliography</button>
+        <select id="export" aria-label="Export">
+          <option value="">Export…</option>
+          <option value="bib">BibTeX (.bib)</option>
+          <option value="ris">RIS (.ris), for Zotero, Mendeley, EndNote</option>
+          <option value="csv">Spreadsheet (.csv)</option>
+          <option value="json">Full backup (.json)</option>
+        </select>
+      </div>
+      <p id="filter-note" class="filter-note" hidden></p>
+
+      <div id="cards" class="cards"></div>
+      <p id="empty" class="empty" hidden></p>
+    </main>
+  </div>
+
+  <dialog id="edit-dialog">
+    <form id="edit-form" method="dialog" autocomplete="off" novalidate>
+      <h2 id="edit-title">Edit citation</h2>
+      <label class="dialog-project">Project
+        <select id="edit-project"></select>
+      </label>
+      <div id="edit-fields"></div>
+      <div class="dialog-actions">
+        <span id="edit-note" class="note"></span>
+        <button type="button" id="edit-cancel" class="secondary">Cancel</button>
+        <button type="submit" id="edit-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="cite.js"></script>
+  <script src="store.js"></script>
+  <script src="fields.js"></script>
+  <script src="lookup.js"></script>
+  <script src="library.js"></script>
+</body>
+</html>
