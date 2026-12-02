@@ -582,57 +582,13 @@ editForm.addEventListener("submit", async (e) => {
 const panel = $("similar-panel");
 const panelBody = $("similar-body");
 const panelProject = $("similar-project");
-// Results shown in the panel, indexed by each result's data-i.
-let panelResults = [];
-// Note saved with sources added from the panel, saying where they came from.
-let panelProvenance = "";
 let panelRun = 0;
 
-// The saved citation matching a search result, by DOI or title.
-function inLibrary(r) {
-  const doi = (r.doi || "").toLowerCase();
-  return store.citations.find((c) => (doi && (c.doi || "").toLowerCase() === doi) || sameTitle(c.title, r.title));
-}
-
-function resultHtml(r) {
-  const i = panelResults.push(r) - 1;
-  const have = inLibrary(r);
-  const authors = r.authors.length > 3 ? `${r.authors.slice(0, 3).join(", ")} et al.` : r.authors.join(", ");
-  const meta = [
-    esc(authors),
-    r.year,
-    r.venue && `<i>${esc(r.venue)}</i>`,
-    r.citedBy != null && `cited by ${Number(r.citedBy).toLocaleString()}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const url = safeUrl(r.url);
-  const pdf = safeUrl(r.pdfUrl);
-  const link = (href, text, title = "") =>
-    `<a href="${esc(href)}" target="_blank" rel="noopener"${title ? ` title="${esc(title)}"` : ""}>${text}</a>`;
-  return `<div class="result" data-i="${i}">
-    ${url ? link(url, esc(r.title)).replace("<a ", '<a class="result-title" ') : `<span class="result-title">${esc(r.title)}</span>`}
-    ${meta ? `<p class="meta">${meta}</p>` : ""}
-    ${r.sharedBy > 1 ? `<p class="shared">Related to ${r.sharedBy} of your sources</p>` : ""}
-    ${r.abstract ? `<details><summary>Abstract</summary><p>${esc(r.abstract)}</p></details>` : ""}
-    <div class="result-actions">
-      ${
-        have
-          ? `<button type="button" class="secondary small" data-action="goto" data-id="${esc(have.id)}">In library</button>`
-          : `<button type="button" class="small" data-action="save-result">+ Save</button>`
-      }
-      ${r.doi ? link(doiUrl(r.doi), "DOI ↗") : ""}
-      ${pdf ? link(pdf, "Free copy ↗", "Open-access version") : ""}
-      ${link(scholarUrl(r.title), "Scholar ↗", "Search Google Scholar for this title")}
-    </div>
-  </div>`;
-}
-
-function sectionHtml(heading, sub, part) {
+function sectionHtml(heading, sub, part, provenance) {
   let inner;
   if (part.error) inner = `<p class="muted">Couldn't get these: ${esc(part.error)}.</p>`;
   else if (!part.items.length) inner = '<p class="muted">No results.</p>';
-  else inner = part.items.map(resultHtml).join("");
+  else inner = part.items.map((r) => resultHtml({ ...r, provenance })).join("");
   return `<section><h3>${heading}</h3><p class="section-sub">${sub}</p>${inner}</section>`;
 }
 
@@ -645,8 +601,6 @@ async function openPanel({ eyebrow, title, scholar, project, provenance, run }) 
   if (scholar) scholarLink.href = scholarUrl(title);
   panelProject.replaceChildren(...store.projects.map((p) => new Option(p.name, p.id)), new Option("Unfiled", ""));
   panelProject.value = projectExists(project) ? project : "";
-  panelProvenance = provenance;
-  panelResults = [];
   panelBody.innerHTML = '<p class="muted loading">Searching OpenAlex and Semantic Scholar…</p>';
   panel.hidden = false;
   document.body.classList.add("drawer-open");
@@ -654,17 +608,18 @@ async function openPanel({ eyebrow, title, scholar, project, provenance, run }) 
   const { related, recent } = await run();
   if (token !== panelRun) return;
   panelBody.innerHTML =
-    sectionHtml("Related works", "From OpenAlex: papers on the same topics, any year.", related) +
-    sectionHtml("Recent research", "From Semantic Scholar: recommended papers, newest first.", recent);
+    sectionHtml("Related works", "From OpenAlex: papers on the same topics, any year.", related, provenance) +
+    sectionHtml("Recent research", "From Semantic Scholar: recommended papers, newest first.", recent, provenance);
   panelBody.scrollTop = 0;
 }
 
-function openSimilarFor(c) {
+// `project` is where "+ Save" adds results by default.
+function openSimilarFor(c, project = projectOf(c)) {
   openPanel({
     eyebrow: "Similar to",
     title: c.title,
     scholar: true,
-    project: projectOf(c),
+    project,
     provenance: `Found as similar to “${c.title}”.`,
     run: () => findSimilar(c),
   });
@@ -698,22 +653,37 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !panel.hidden && !dialog.open) closePanel();
 });
 
-panelBody.addEventListener("click", async (e) => {
-  const btn = e.target.closest("button[data-action]");
-  if (!btn) return;
-  if (btn.dataset.action === "goto") {
-    flash(btn.dataset.id);
-    return;
-  }
-  if (btn.dataset.action !== "save-result") return;
-  const r = panelResults[btn.closest(".result").dataset.i];
-  btn.disabled = true;
-  btn.textContent = "Saving…";
-  const citation = await resultToCitation(r);
-  const saved = await saveCitation({ ...citation, project: panelProject.value, tags: [], notes: panelProvenance });
-  btn.outerHTML = `<button type="button" class="secondary small" data-action="goto" data-id="${esc(saved.id)}">In library</button>`;
-  toast(`Saved to ${projectName(panelProject.value)}.`);
+// ---------- Tabs ----------
+
+// library.html#tracker shows the Tracker tab (#explore, its old name, still works); any
+// other hash shows the library.
+const isTrackerHash = (hash) => hash === "tracker" || hash === "explore";
+
+function setTab(tab) {
+  const tracker = tab === "tracker";
+  $("library-view").hidden = tracker;
+  $("explore-view").hidden = !tracker;
+  for (const t of document.querySelectorAll("[data-tab]")) t.setAttribute("aria-selected", String(t.dataset.tab === tab));
+  document.title = tracker ? "Citer tracker" : "Citer library";
+  if (tracker) showExplore();
+}
+
+document.querySelector(".tabs").addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-tab]")?.dataset.tab;
+  if (!tab) return;
+  if (tab === "tracker") location.hash = "tracker";
+  else history.pushState(null, "", location.pathname);
+  setTab(tab);
 });
+window.addEventListener("popstate", () => setTab(isTrackerHash(location.hash.slice(1)) ? "tracker" : "library"));
+
+// Switches to the library tab and scrolls to a cite-tab.
+function showInLibrary(id) {
+  if (!$("library-view").hidden) return flash(id);
+  history.pushState(null, "", location.pathname);
+  setTab("library");
+  flash(id);
+}
 
 // ---------- Live updates and deep links ----------
 
@@ -723,6 +693,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.citations) store.citations = changes.citations.newValue || [];
   if (changes.projects) store.projects = changes.projects.newValue || [];
   if ((changes.citations || changes.projects) && !dialog.open) render();
+  if (changes.projects) renderExploreProjects();
 });
 
 // library.html#<id> (from the popup's "Open library") scrolls to that cite-tab.
@@ -744,7 +715,8 @@ function flash(id) {
 // library.html#similar=<id> also opens that source's similar papers.
 function handleHash() {
   const hash = location.hash.slice(1);
-  if (!hash) return;
+  setTab(isTrackerHash(hash) ? "tracker" : "library");
+  if (!hash || isTrackerHash(hash)) return;
   const similar = hash.startsWith("similar=");
   const id = similar ? hash.slice("similar=".length) : hash;
   flash(id);
@@ -752,9 +724,10 @@ function handleHash() {
 }
 window.addEventListener("hashchange", handleHash);
 
-(async () => {
+// Start once every script has run (explore.js, the Tracker tab, loads after this file).
+document.addEventListener("DOMContentLoaded", async () => {
   store = await loadStore();
   styleSelect.value = store.settings.style in STYLES ? store.settings.style : "apa";
   render();
   handleHash();
-})();
+});

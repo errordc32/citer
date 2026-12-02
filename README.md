@@ -29,7 +29,7 @@ In order of trust:
 PDFs open in Chrome's viewer have no readable metadata. For those, Citer uses the DOI or arXiv ID in the URL, if there is one, and the DOI lookup fills in the rest.
 
 ## The library
-**Open library** opens every cite-tab in a full tab.
+**Open library** opens the library page. It has two tabs: **Library**, with every cite-tab, and **Tracker**, for following journals and finding new papers (see below).
 
 - **Projects** (left) group sources, e.g. one per paper or chapter. **+ New project** adds one. Rename or delete the selected project from its heading. Deleting a project moves its sources to *Unfiled* and keeps them.
 - Move a source to another project with the menu at the top right of its card.
@@ -64,6 +64,27 @@ Click **Import…** and pick a `.bib` file, or drop one anywhere on the library 
 
 Lookups use the source's DOI or arXiv ID. Sources without either are matched by exact title, which works for most papers but rarely for web pages. Neither service needs an account. Without an API key, OpenAlex shares a small free daily quota per network, which is plenty for one person but can run out on a shared campus network. If a list can't load, the panel says why, and the other list still shows.
 
+## Tracker
+The **Tracker** tab has a search box at the top and, while it's empty, the newest papers from **your journals** underneath.
+
+### Search
+- The toggle on the search box picks what to search: **My journals** (only papers published in the journals you subscribe to) or **All papers** (everything OpenAlex indexes). Citer remembers your choice.
+- Type a topic, title, author or keywords to search OpenAlex's index of scholarly works. Results update as you type (or press Enter), most relevant first. Switch to **Newest** or **Most cited** with the menu.
+- Paste a DOI to find that exact paper.
+- **+ Save** adds a result to the project picked under **Save to**. **Similar** opens the similar-papers panel for that result. **Show more** loads the next 25.
+- Clear the search box to go back to your journals.
+
+### Journal subscriptions
+Subscribe to journals and the Tracker lists their newest papers (articles, reviews, preprints and letters), newest first, with publication dates.
+
+- **Manage journals** opens the journal picker. It opens by itself until you've subscribed to one.
+  - Find a journal by name or ISSN and click **Subscribe**.
+  - **Journals in your library** lists the journals your saved sources were published in, most cited first, so you can subscribe in one click.
+  - **Unsubscribe** removes one.
+- With two or more journals, the chips at the top show one journal at a time.
+- Papers published since your last visit are marked **New**, and their count shows on the **Tracker** tab. Opening the full feed counts as a visit.
+- **+ Save** adds a paper to the project picked under **Save to**, with a note saying which journal it came from. **Similar** opens the similar-papers panel. **Show more** loads the next 30.
+
 ### Entering authors
 One author per line, as `Family, Given` (or `Given Family`, which Citer splits for you). Wrap organizations in braces, `{World Health Organization}`, so they're never inverted to "Organization, W. H."; most are recognized without the braces.
 
@@ -71,15 +92,17 @@ One author per line, as `Family, Given` (or `Given Family`, which Citer splits f
 Each source gets a BibTeX key like `vaswani2017attention`, unique across the library. It doesn't change when you edit the source, so `\cite{…}` in your paper keeps working. Change it under **More fields** if you like.
 
 ## Data and privacy
-Data is stored locally in `chrome.storage.local` on this computer. Nothing is sent anywhere except lookups. DOI lookups send only the DOI to doi.org. **Find similar** and **Suggest papers** send the DOIs or titles of the sources you ask about to OpenAlex and Semantic Scholar. The data is deleted if you uninstall the extension, so export a **Full backup** now and then.
+Data is stored locally in `chrome.storage.local` on this computer. Nothing is sent anywhere except lookups. DOI lookups send only the DOI to doi.org. **Find similar** and **Suggest papers** send the DOIs or titles of the sources you ask about to OpenAlex and Semantic Scholar. **Tracker** search sends what you type to OpenAlex, along with your subscribed journals' IDs when it's set to **My journals**. The journal feed sends the IDs of the journals you subscribe to, and **Manage journals** sends your library's DOIs to OpenAlex to find which journals they appeared in. The data is deleted if you uninstall the extension, so export a **Full backup** now and then.
 
 ## Files
 - `manifest.json`: extension manifest.
 - `popup.html` / `popup.js` / `popup.css`: the toolbar popup.
-- `library.html` / `library.js` / `library.css`: the library page.
+- `library.html` / `library.js` / `library.css`: the library page and its Library tab.
+- `explore.js`: the Tracker tab (search and journal subscriptions).
+- `results.js`: paper result rows shared by the Tracker and the similar-papers panel.
 - `extract.js`: the page reader, injected into the current tab.
 - `lookup.js`: DOI registry lookup and the fallback for PDFs.
-- `discover.js`: similar-paper search (OpenAlex, Semantic Scholar) and Google Scholar links.
+- `discover.js`: paper and journal search, journal feeds and similar papers (OpenAlex, Semantic Scholar), and Google Scholar links.
 - `bibtex.js`: BibTeX/BibLaTeX import.
 - `cite.js`: data model, name and date parsing, citation styles, BibTeX/RIS/CSV.
 - `fields.js`: the citation form shared by the popup and the library.

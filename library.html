@@ -14,12 +14,17 @@
       <h1>Citer library</h1>
       <span id="count" class="count"></span>
     </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button type="button" role="tab" data-tab="library" aria-selected="true">Library</button>
+      <button type="button" role="tab" data-tab="tracker" aria-selected="false">Tracker <span id="explore-badge" class="tab-badge" hidden></span></button>
+    </nav>
+    <span class="topbar-spacer"></span>
     <button type="button" id="add-btn" class="header-btn">+ Add citation</button>
     <button type="button" id="import-btn" class="header-btn" title="Import a BibTeX file (.bib) or restore a Citer backup (.json). You can also drop a file on this page.">Import…</button>
     <input type="file" id="import-file" accept=".bib,.bibtex,.json,application/json,application/x-bibtex,text/x-bibtex" hidden>
   </header>
 
-  <div class="layout">
+  <div class="layout" id="library-view">
     <aside>
       <h2>Projects</h2>
       <nav id="project-list"></nav>
@@ -58,6 +63,64 @@
       <div id="cards" class="cards"></div>
       <p id="empty" class="empty" hidden></p>
     </main>
+  </div>
+
+  <div class="explore" id="explore-view" hidden>
+    <div class="explore-search">
+      <div class="search-field">
+        <input id="explore-q" type="search" placeholder="Search papers by topic, title, author or DOI…" aria-label="Search papers">
+        <div class="scope-toggle" role="radiogroup" aria-label="Search in">
+          <button type="button" role="radio" data-scope="journals" aria-checked="false" title="Only papers published in the journals you subscribe to">My journals</button>
+          <button type="button" role="radio" data-scope="all" aria-checked="true" title="Every paper OpenAlex indexes">All papers</button>
+        </div>
+      </div>
+      <label class="save-to">Save to
+        <select id="explore-project"></select>
+      </label>
+    </div>
+
+    <section id="journals" class="explore-section" data-save-select="explore-project">
+      <div class="explore-head">
+        <div>
+          <h2>Your journals</h2>
+          <p id="feed-status" class="section-sub"></p>
+        </div>
+        <button type="button" id="manage-journals" class="secondary small" aria-expanded="false">Manage journals</button>
+      </div>
+
+      <div id="journal-manager" class="journal-manager" hidden>
+        <input id="journal-q" type="search" placeholder="Find a journal by name or ISSN…" aria-label="Find a journal">
+        <div id="journal-results" class="journal-rows"></div>
+        <div id="journal-subscribed-wrap">
+          <h3>Subscribed</h3>
+          <div id="journal-subscribed" class="journal-rows"></div>
+        </div>
+        <div id="journal-suggest-wrap" hidden>
+          <h3>Journals in your library</h3>
+          <div id="journal-suggest" class="journal-rows"></div>
+        </div>
+      </div>
+
+      <div id="feed-filter" class="tag-list"></div>
+      <div id="feed-list" class="result-list"></div>
+      <button type="button" id="feed-more" class="secondary load-more" hidden>Show more</button>
+    </section>
+
+    <section id="search-results" class="explore-section" data-save-select="explore-project" hidden>
+      <div class="explore-head">
+        <div>
+          <h2 id="search-title"></h2>
+          <p id="search-status" class="section-sub"></p>
+        </div>
+        <select id="search-sort" aria-label="Sort results">
+          <option value="relevance">Most relevant</option>
+          <option value="newest">Newest</option>
+          <option value="cited">Most cited</option>
+        </select>
+      </div>
+      <div id="search-list" class="result-list"></div>
+      <button type="button" id="search-more" class="secondary load-more" hidden>Show more</button>
+    </section>
   </div>
 
   <dialog id="edit-dialog">
@@ -121,7 +184,7 @@
         <select id="similar-project"></select>
       </label>
     </div>
-    <div id="similar-body" class="drawer-body"></div>
+    <div id="similar-body" class="drawer-body" data-save-select="similar-project"></div>
   </aside>
 
   <div id="toast" class="toast" role="status" hidden></div>
@@ -132,6 +195,8 @@
   <script src="lookup.js"></script>
   <script src="discover.js"></script>
   <script src="bibtex.js"></script>
+  <script src="results.js"></script>
   <script src="library.js"></script>
+  <script src="explore.js"></script>
 </body>
 </html>

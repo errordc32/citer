@@ -264,3 +264,165 @@ a.result-title:hover { color: var(--accent); }
   font-weight: 600;
   pointer-events: none;
 }
+
+/* ---------- Tabs ---------- */
+.topbar .title { flex: 0 1 auto; }
+.topbar-spacer { flex: 1; }
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin-left: 18px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.tabs [role="tab"] {
+  background: transparent;
+  border: none;
+  color: var(--header-fg);
+  opacity: 0.85;
+  padding: 5px 16px;
+  border-radius: 7px;
+  font-weight: 600;
+}
+.tabs [role="tab"]:hover { opacity: 1; background: rgba(255, 255, 255, 0.1); }
+.tabs [role="tab"][aria-selected="true"] { opacity: 1; background: var(--bg); color: var(--fg); }
+.tab-badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #1c1917;
+  font-size: 11px;
+  line-height: 17px;
+  text-align: center;
+}
+
+/* ---------- Tracker (Explore) ---------- */
+.explore {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 22px 20px 60px;
+}
+body.drawer-open .explore { max-width: 1480px; padding-right: 480px; }
+@media (max-width: 1100px) {
+  body.drawer-open .explore { padding-right: 20px; }
+}
+
+.explore-search {
+  position: sticky;
+  top: var(--topbar-h, 56px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  background: var(--bg);
+}
+/* The search box and its scope toggle share one rounded field. */
+.search-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 5px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.search-field:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+#explore-q {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+}
+#explore-q:focus { outline: none; }
+.scope-toggle {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--cite-bg);
+  border: 1px solid var(--border);
+}
+.scope-toggle button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 4px 11px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.scope-toggle button:hover { color: var(--fg); }
+.scope-toggle button[aria-checked="true"] { background: var(--accent); color: var(--accent-fg); }
+.scope-note { margin: 0 0 8px; }
+.save-to { flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; }
+.save-to select { max-width: 200px; }
+
+.explore-section { margin-top: 8px; }
+.explore-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.explore-head h2 { margin: 0; font-size: 20px; }
+.explore-head .section-sub { margin: 2px 0 0; max-width: 680px; }
+
+.result-list .result { padding: 14px 0; }
+.result-list .result-title { font-size: 15px; }
+.result-date {
+  margin: 0 0 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.new-badge {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #f59e0b;
+  color: #1c1917;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.result-actions .link { font-size: 12px; }
+.load-more { display: block; margin: 16px auto 0; }
+
+/* ---------- Journal subscriptions ---------- */
+#feed-filter { margin-bottom: 6px; }
+.journal-manager {
+  margin: 4px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-bg);
+}
+.journal-manager h3 {
+  margin: 14px 0 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+}
+#journal-q { width: 100%; }
+.journal-rows:not(:empty) { margin-top: 4px; }
+.journal-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+.journal-row:last-child { border-bottom: none; }
+.journal-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.journal-name { font-weight: 600; }
+.journal-info .meta { color: var(--muted); font-size: 12px; }
